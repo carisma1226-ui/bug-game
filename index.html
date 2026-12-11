@@ -1,0 +1,1371 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>곤충 제국: 블러드 자연선택 — Commercial Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-tech {
+      font-family: 'Orbitron', 'Noto Sans KR', monospace;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #04070d;
+      color: #e2e8f0;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(10, 15, 28, 0.7); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.8); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.8); }
+
+    .bio-glass {
+      background: linear-gradient(160deg, rgba(12, 19, 34, 0.93) 0%, rgba(6, 10, 20, 0.95) 100%);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(71, 85, 105, 0.55);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .bio-panel {
+      background: rgba(9, 14, 26, 0.84);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translateY(-18px) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-in { animation: toastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.93) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .pop-in { animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow { animation: floatSlow 3.6s ease-in-out infinite; }
+
+    .empire-select-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .empire-select-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.08), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      pointer-events: none;
+    }
+    .empire-select-card:hover {
+      transform: translateY(-5px);
+    }
+    .empire-select-card:hover::before {
+      opacity: 1;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.38), inset 0 1px 0 rgba(255,255,255,0.22);
+      transition: all 0.16s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+
+    .skill-btn {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+    }
+    .skill-btn:not(:disabled):hover {
+      transform: translateY(-2px);
+      filter: brightness(1.12);
+    }
+    .skill-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    #battlefield {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-[#04070d]">
+
+  <!-- ===================================================================== -->
+  <!-- 1. 상단 커머셜 HUD 헤더                                                -->
+  <!-- ===================================================================== -->
+  <header class="bio-glass border-b border-slate-700/80 px-3 py-1.5 shrink-0 z-20">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+
+      <!-- 좌측: 브랜드 + 제국명 + 타이머 + 속도/카메라 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-2 pr-2.5 border-r border-slate-700/80">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/30 to-teal-900/60 border border-emerald-400/50 flex items-center justify-center text-lg shadow-inner">🧬</div>
+          <div class="leading-tight">
+            <h1 class="text-xs sm:text-sm font-black tracking-tight text-white flex items-center gap-1.5">
+              <span>곤충 제국: <span class="text-emerald-400">블러드 자연선택</span></span>
+              <span class="hidden xl:inline-block text-[9px] font-tech px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">PRO</span>
+            </h1>
+            <div id="hud-empire-sub" class="text-[10px] text-slate-400 font-semibold">대규모 전장 · 생태계 시뮬레이션</div>
+          </div>
+        </div>
+
+        <!-- 타이머 -->
+        <div class="px-2.5 py-1 rounded-lg bg-slate-950/90 border border-slate-700/80 text-xs font-tech font-bold text-slate-100 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="hud-timer">00:00</span>
+        </div>
+
+        <!-- 배속 컨트롤 -->
+        <div class="flex items-center bg-slate-950/90 border border-slate-700/80 rounded-lg p-0.5 text-[11px] font-bold">
+          <button id="btn-speed-05" onclick="setGameSpeed(0.5)" class="px-2 py-0.5 rounded-md text-slate-400 hover:text-white transition">0.5x</button>
+          <button id="btn-speed-1" onclick="setGameSpeed(1)" class="px-2 py-0.5 rounded-md bg-emerald-600 text-white transition">1x</button>
+          <button id="btn-speed-2" onclick="setGameSpeed(2)" class="px-2 py-0.5 rounded-md text-slate-400 hover:text-white transition">2x</button>
+          <button id="btn-pause" onclick="togglePause()" title="Space" class="px-2 py-0.5 rounded-md text-slate-300 hover:text-amber-300 transition">⏸ 정지</button>
+        </div>
+
+        <!-- 카메라 퀵 버튼 -->
+        <div class="hidden sm:flex items-center gap-1 text-[11px] font-bold">
+          <button onclick="focusHomeHive()" title="단축키: H" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">🏠 본진(H)</button>
+          <button onclick="focusFullMap()" title="단축키: F" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">🗺️ 전체(F)</button>
+          <span id="zoom-label" class="px-1.5 py-1 rounded-lg bg-slate-950/90 border border-slate-700/80 text-emerald-400 font-tech text-[10px]">100%</span>
+        </div>
+      </div>
+
+      <!-- 중앙: 핵심 자원(생체에너지) + 전황 지표 + 현재 기후 -->
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs">
+        <div class="px-2.5 py-1 rounded-lg bg-emerald-950/80 border border-emerald-500/50 flex items-center gap-1.5 shadow-inner" title="전투 처치와 둥지 지배로 획득. 페로몬 스킬 및 둥지 진화에 사용됩니다.">
+          <span class="text-emerald-300">🧪 생체에너지</span>
+          <span id="hud-biomass" class="font-tech font-black text-emerald-300">25</span>
+        </div>
+        <div class="px-2 py-1 rounded-lg bg-slate-950/90 border border-slate-700/80 flex items-center gap-1">
+          <span class="text-slate-400">둥지</span>
+          <span id="hud-nests" class="font-black text-white">0/20</span>
+        </div>
+        <div class="px-2 py-1 rounded-lg bg-slate-950/90 border border-slate-700/80 flex items-center gap-1">
+          <span class="text-slate-400">병력</span>
+          <span id="hud-units" class="font-black text-cyan-300">0/42</span>
+        </div>
+        <div class="px-2 py-1 rounded-lg bg-slate-950/90 border border-slate-700/80 flex items-center gap-1">
+          <span class="text-slate-400">처치</span>
+          <span id="hud-kills" class="font-black text-rose-400">0</span>
+        </div>
+        <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/90 border border-amber-500/40" title="산란 시 필드 돌연변이가 출현할 순수 확률">
+          <span class="text-slate-400">🎲 변이:</span>
+          <span id="hud-rng-rate" class="text-amber-300 font-black">3.2%</span>
+        </div>
+        <!-- 실시간 기후 상태 배지 -->
+        <div id="hud-weather-badge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/95 border border-slate-600/80 text-[11px] font-bold text-slate-200">
+          <span id="hud-weather-icon">🌿</span>
+          <span id="hud-weather-name">평온한 숲</span>
+        </div>
+      </div>
+
+      <!-- 우측: 사운드 / 재시작 -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-sound" onclick="toggleSound()" title="효과음 켜기/끄기" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs transition">🔊</button>
+        <button onclick="openRestartModal()" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">재시작</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. 메인 영역: 대형 전장 캔버스 + 우측 바이오 텔레메트리 사이드바       -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative">
+
+    <!-- 중앙 캔버스 뷰포트 -->
+    <main id="canvas-wrapper" class="flex-1 relative bg-[#03060b] overflow-hidden">
+      <canvas id="battlefield"></canvas>
+
+      <!-- 상단 중앙: 클릭 가능한 돌연변이 / 기후 / 이벤트 토스트 스택 -->
+      <div id="toast-container" class="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 w-[92%] max-w-lg pointer-events-none"></div>
+
+      <!-- 좌상단: 집결 모드 + 아군 돌연변이 칩 + 적 현상수배 칩 -->
+      <div class="absolute top-3 left-3 z-20 flex flex-col gap-1.5 max-w-[54%] pointer-events-none">
+        <div class="px-2.5 py-1 rounded-xl bg-slate-950/85 border border-slate-700/80 text-[10.5px] font-bold text-slate-200 backdrop-blur-sm flex items-center gap-1.5 w-fit shadow-lg">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span id="rally-mode-text" class="truncate">🚩 우클릭/짧은클릭: 전체 집결 · 드래그/WASD: 카메라 · 휠: 줌</span>
+        </div>
+
+        <!-- 아군 필드 돌연변이 칩 -->
+        <div id="field-mutants-strip" class="flex flex-wrap gap-1.5 pointer-events-auto"></div>
+
+        <!-- 적 위협 돌연변이(현상수배) 칩 -->
+        <div id="enemy-bounty-strip" class="flex flex-wrap gap-1.5 pointer-events-auto"></div>
+      </div>
+
+      <!-- 우상단: 활성 기후 대사건 배너 (기후 발동 시 표시) -->
+      <div id="weather-banner" class="hidden absolute top-3 right-3 z-20 bio-glass rounded-2xl px-3.5 py-2 border border-amber-400/60 max-w-[260px] pointer-events-none">
+        <div class="flex items-center justify-between gap-2 mb-0.5">
+          <span id="wb-title" class="text-xs font-black text-amber-300">☢️ 돌연변이 포자 폭풍</span>
+          <span id="wb-timer" class="text-[10px] font-tech text-white bg-slate-900 px-1.5 py-0.5 rounded">20s</span>
+        </div>
+        <div id="wb-desc" class="text-[10px] text-slate-300 leading-snug">변이 출현 확률 2.5배 상승!</div>
+      </div>
+
+      <!-- 좌하단: 페로몬 지휘 스킬 바 (단축키 1 / 2 / 3) -->
+      <div class="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 pointer-events-auto">
+        <button id="skill-btn-frenzy" onclick="castPheromoneSkill('frenzy')"
+          class="skill-btn bio-glass rounded-xl px-2.5 py-2 border border-rose-500/55 text-left flex items-center gap-2 min-w-[104px]">
+          <div class="text-lg leading-none">🔥</div>
+          <div class="leading-tight">
+            <div class="text-[10.5px] font-black text-rose-200 flex items-center gap-1">
+              <span>광란</span><span class="text-[9px] font-tech text-slate-400">[1]</span>
+            </div>
+            <div id="skill-sub-frenzy" class="text-[9.5px] font-bold text-emerald-300">🧪 35 · 공속+40%</div>
+          </div>
+        </button>
+
+        <button id="skill-btn-carapace" onclick="castPheromoneSkill('carapace')"
+          class="skill-btn bio-glass rounded-xl px-2.5 py-2 border border-sky-500/55 text-left flex items-center gap-2 min-w-[104px]">
+          <div class="text-lg leading-none">🛡️</div>
+          <div class="leading-tight">
+            <div class="text-[10.5px] font-black text-sky-200 flex items-center gap-1">
+              <span>경화</span><span class="text-[9px] font-tech text-slate-400">[2]</span>
+            </div>
+            <div id="skill-sub-carapace" class="text-[9.5px] font-bold text-emerald-300">🧪 35 · 방어+회복</div>
+          </div>
+        </button>
+
+        <button id="skill-btn-mutagen" onclick="castPheromoneSkill('mutagen')"
+          class="skill-btn bio-glass rounded-xl px-2.5 py-2 border border-amber-400/65 text-left flex items-center gap-2 min-w-[114px]">
+          <div class="text-lg leading-none">🧬</div>
+          <div class="leading-tight">
+            <div class="text-[10.5px] font-black text-amber-200 flex items-center gap-1">
+              <span>변이 촉진</span><span class="text-[9px] font-tech text-slate-400">[3]</span>
+            </div>
+            <div id="skill-sub-mutagen" class="text-[9.5px] font-bold text-emerald-300">🧪 55 · 변이 출현</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- 하단 중앙: 선택된 필드 돌연변이 제어 카드 -->
+      <div id="mutant-control-card" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md bio-glass pop-in rounded-2xl p-3.5 border-2 border-amber-400/80 shadow-2xl">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="mc-icon" class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🧬</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="mc-badge" class="text-[9.5px] font-black px-1.5 py-0.5 rounded-md"></span>
+                <h3 id="mc-name" class="text-sm font-black text-white truncate"></h3>
+              </div>
+              <p id="mc-desc" class="text-[10.5px] text-slate-300 leading-snug mt-0.5"></p>
+            </div>
+          </div>
+          <button onclick="deselectMutant()" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-slate-800">✕</button>
+        </div>
+
+        <div class="flex items-center gap-3 mb-2 text-[11px]">
+          <div class="flex-1">
+            <div class="flex justify-between text-[10px] mb-0.5">
+              <span id="mc-status" class="font-bold text-emerald-300">⚔️ 전선 전투 중</span>
+              <span id="mc-hp-text" class="font-mono text-slate-300">100/100</span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden">
+              <div id="mc-hp-bar" class="h-full bg-emerald-400 transition-all duration-150" style="width:100%"></div>
+            </div>
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-center shrink-0">
+            <div class="text-[9px] text-slate-400">현재 전공</div>
+            <div id="mc-kills" class="text-xs font-black text-rose-400">0킬</div>
+          </div>
+        </div>
+
+        <!-- 전공 티어 진행 바 -->
+        <div class="bg-slate-950/85 border border-slate-700/80 rounded-xl p-2 mb-2">
+          <div class="flex items-center justify-between text-[10px] mb-1">
+            <span id="mc-tier-badge" class="font-black text-slate-300">일반 교배 (0~2킬)</span>
+            <span id="mc-tier-next" class="text-amber-300 font-bold">다음 단계: 3킬</span>
+          </div>
+          <div class="h-1.5 w-full bg-slate-900 rounded-full overflow-hidden mb-1">
+            <div id="mc-tier-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-fuchsia-500 transition-all duration-200" style="width:0%"></div>
+          </div>
+          <div id="mc-tier-bonus" class="text-[9.5px] text-slate-300 leading-tight"></div>
+        </div>
+
+        <!-- 적 집중 견제 경보 -->
+        <div id="mc-threat-warn" class="hidden mb-2 px-2.5 py-1.5 rounded-xl bg-rose-950/75 border border-rose-500/60 text-[10px] font-bold text-rose-200 flex items-center justify-between gap-2">
+          <span id="mc-threat-text">🎯 적 집중 견제 표적!</span>
+          <span id="mc-threat-count" class="font-mono text-rose-300 shrink-0">0마리 추격 중</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+          <button onclick="orderSelectedMutantRecall()" class="py-2 px-2 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/70 text-emerald-200 transition leading-tight">
+            🧬 기지 복귀<br><span class="text-[9.5px] font-normal text-emerald-300">(교배 등록)</span>
+          </button>
+          <button onclick="orderSelectedMutantFight()" class="py-2 px-2 rounded-xl bg-sky-600/25 hover:bg-sky-600/45 border border-sky-400/60 text-sky-200 transition leading-tight">
+            ⚔️ 전선 복귀<br><span class="text-[9.5px] font-normal text-sky-300">(킬 더 쌓기)</span>
+          </button>
+          <button onclick="orderSelectedMutantCull()" class="py-2 px-2 rounded-xl bg-rose-900/50 hover:bg-rose-800/70 border border-rose-500/60 text-rose-200 transition leading-tight">
+            ☠️ 즉각 도태<br><span class="text-[9.5px] font-normal text-rose-300">(개체 제거)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 하단 중앙 (대체): 선택된 아군 둥지 진화 & 개별 집결 관리 카드 -->
+      <div id="nest-control-card" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 w-[90%] max-w-sm bio-glass pop-in rounded-2xl p-3 border-2 border-sky-400/75 shadow-2xl">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="nc-lvl-badge" class="px-2 py-0.5 rounded-lg bg-sky-500/25 border border-sky-400/60 text-sky-200 font-tech font-black text-xs">Lv.1</span>
+            <div class="min-w-0">
+              <h3 id="nc-name" class="text-xs font-black text-white truncate">둥지</h3>
+              <div id="nc-sub" class="text-[10px] text-slate-400">지형 효과</div>
+            </div>
+          </div>
+          <button onclick="deselectNest()" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-slate-800">✕</button>
+        </div>
+        <div id="nc-stats" class="text-[10.5px] text-slate-300 bg-slate-950/75 border border-slate-800 rounded-xl p-2 mb-2 flex justify-between"></div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+          <button id="btn-nc-upgrade" onclick="upgradeSelectedNest()"
+            class="py-2 px-2.5 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/70 text-emerald-200 transition leading-tight">
+            ⬆️ 둥지 진화<br><span id="nc-cost-label" class="text-[9.5px] font-normal text-emerald-300">🧪 30 · 생체포탑 활성화</span>
+          </button>
+          <button onclick="clearSelectedNestRally()"
+            class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition leading-tight">
+            🚩 개별 집결 해제<br><span class="text-[9.5px] font-normal text-slate-400">전체 집결지 추종</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 일시정지 배지 -->
+      <div id="pause-overlay-badge" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 px-6 py-3 rounded-2xl bg-slate-950/90 border-2 border-amber-400/75 text-amber-300 text-lg font-black tracking-widest pointer-events-none shadow-2xl">
+        ⏸ 일시정지 (SPACE로 재개)
+      </div>
+    </main>
+
+    <!-- 우측 바이오 텔레메트리 사이드바 -->
+    <aside class="bio-glass border-t lg:border-t-0 lg:border-l border-slate-700/80 w-full lg:w-[324px] shrink-0 flex flex-col max-h-[38vh] lg:max-h-full overflow-y-auto p-2.5 gap-2.5 z-10">
+
+      <!-- 0. 지형 효과 범례 -->
+      <section class="bio-panel rounded-xl px-2.5 py-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-300">
+          <span class="flex items-center gap-1" title="번식 속도 +25%"><span class="w-2 h-2 rounded-full bg-lime-400 shadow-[0_0_6px_#a3e635]"></span>비옥토</span>
+          <span class="flex items-center gap-1" title="비적응종 감속 · 독 압박"><span class="w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_6px_#2dd4bf]"></span>습지</span>
+          <span class="flex items-center gap-1" title="방어 엄폐 +22%"><span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_#fbbf24]"></span>암반</span>
+          <span class="flex items-center gap-1" title="돌연변이 확률 대폭 상승"><span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>밀림</span>
+        </div>
+      </section>
+
+      <!-- 1. 집결지 빠른 명령 -->
+      <section class="bio-panel rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-slate-200">🚩 집결지 빠른 명령</span>
+          <span id="cmd-status-label" class="text-[10px] text-emerald-400 font-bold">전체 집결</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="commandGlobalRally()" class="px-2 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/60 text-emerald-200 text-[10.5px] font-bold transition leading-tight">
+            🚩 전체<br>집결
+          </button>
+          <button onclick="commandDefendAll()" class="px-2 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/45 text-sky-200 text-[10.5px] font-bold transition leading-tight">
+            🛡️ 둥지<br>방어
+          </button>
+          <button onclick="commandAutoAdvance()" class="px-2 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/45 text-rose-200 text-[10.5px] font-bold transition leading-tight">
+            ⚔️ 최전선<br>자동 진격
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 우성 유전자 발현 현황 -->
+      <section class="bg-slate-900/85 border border-amber-500/40 rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-black text-amber-300">🧬 우성 유전자 발현 현황</span>
+          <span id="dom-count" class="text-[10px] font-mono text-amber-200">0종 교배됨</span>
+        </div>
+        <div id="dominant-pool-container" class="space-y-1.5"></div>
+      </section>
+
+      <!-- 3. 실시간 자연선택 5대 유전자 -->
+      <section class="bio-panel rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-white">📊 실시간 자연선택 유전자</span>
+          <span class="text-[9.5px] text-slate-400">생존자 자동 유전</span>
+        </div>
+        <div id="gene-bars-container" class="space-y-1.5"></div>
+      </section>
+
+      <!-- 4. 4대 제국 세력 현황 -->
+      <section class="bio-panel rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-white">🏆 제국 세력 현황</span>
+          <span class="text-[9.5px] text-slate-400">20개 둥지</span>
+        </div>
+        <div id="scoreboard-container" class="space-y-1 text-[11px]"></div>
+      </section>
+
+      <!-- 5. 생태계 & 교배 로그 -->
+      <section class="bio-panel rounded-xl p-2.5 flex-1 flex flex-col min-h-[120px]">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-bold text-white">📜 생태계 &amp; 교배 로그</span>
+          <span class="text-[9px] text-slate-500">실시간</span>
+        </div>
+        <div id="bio-log" class="flex-1 overflow-y-auto space-y-1 pr-1 text-[10.5px]"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. 커머셜 타이틀 / 제국 & 난이도 선택 화면                             -->
+  <!-- ===================================================================== -->
+  <div id="start-overlay" class="fixed inset-0 z-40 bg-[radial-gradient(ellipse_at_top,_#0c1a1c_0%,_#04070d_68%)] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="max-w-5xl w-full my-auto">
+      <div class="text-center mb-4">
+        <div class="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-300 text-[11px] font-bold mb-2.5">
+          <span>🌿 프로시저럴 생태계 전장</span>
+          <span>·</span>
+          <span>🌦️ 실시간 기후 대사건</span>
+          <span>·</span>
+          <span>🧪 페로몬 지휘 &amp; 둥지 3단계 진화</span>
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight mb-2">
+          곤충 제국: <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-400">블러드 자연선택</span>
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          살아남은 개체의 유전자가 다음 세대를 지배합니다. <strong class="text-amber-300">필드 돌연변이로 전공(킬)을 쌓고 복귀 교배</strong>하여 종족을 진화시키고, <strong class="text-emerald-300">페로몬 지휘와 둥지 진화</strong>로 20개 거점을 모두 정복하세요.
+        </p>
+      </div>
+
+      <!-- 난이도 선택 바 -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+        <span class="text-xs font-bold text-slate-400 mr-1">생태계 난이도:</span>
+        <button id="diff-normal" onclick="selectDifficulty('normal')"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-black border transition bg-emerald-600/30 border-emerald-400 text-emerald-200">
+          🌿 자연 균형 (보통)
+        </button>
+        <button id="diff-hard" onclick="selectDifficulty('hard')"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-black border transition bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white">
+          ⚔️ 약육강식 (어려움)
+        </button>
+        <button id="diff-apex" onclick="selectDifficulty('apex')"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-black border transition bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white">
+          💀 대멸종 (극한)
+        </button>
+      </div>
+
+      <!-- 핵심 전술 가이드 3카드 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 mb-4 text-xs">
+        <div class="bio-glass rounded-xl p-3 border-emerald-500/30">
+          <div class="font-bold text-emerald-300 mb-0.5">1. 🧬 전공 누적 → 우성 교배</div>
+          <p class="text-slate-400 text-[11px] leading-relaxed">돌연변이로 <strong class="text-white">3·6·10킬</strong>을 쌓고 기지 복귀 시 막강한 자손 스탯 보너스를 얻습니다. 단, 킬이 오를수록 적들이 <strong class="text-rose-300">집중 포커싱</strong>합니다!</p>
+        </div>
+        <div class="bio-glass rounded-xl p-3 border-sky-500/30">
+          <div class="font-bold text-sky-300 mb-0.5">2. 🧪 페로몬 지휘 &amp; 둥지 진화</div>
+          <p class="text-slate-400 text-[11px] leading-relaxed">생체 에너지로 <strong class="text-white">[1]광란·[2]경화·[3]변이 촉진</strong>을 발동하고, 아군 둥지를 클릭해 <strong class="text-sky-200">Lv.3 생체 포탑 둥지</strong>로 진화시키세요.</p>
+        </div>
+        <div class="bio-glass rounded-xl p-3 border-amber-500/30">
+          <div class="font-bold text-amber-300 mb-0.5">3. 🌦️ 기후 대사건 &amp; 외곽 경보</div>
+          <p class="text-slate-400 text-[11px] leading-relaxed">포자 폭풍·산성 장마·가뭄 등 대자연 이벤트가 전황을 뒤바꿉니다. 화면 밖 위기나 돌연변이는 <strong class="text-amber-200">외곽 방향 화살표</strong>를 클릭해 즉시 이동하세요.</p>
+        </div>
+      </div>
+
+      <div id="empire-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. 승패 결과 리포트 모달 & 재시작 확인 모달                            -->
+  <!-- ===================================================================== -->
+  <div id="endgame-modal" class="hidden fixed inset-0 z-50 bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bio-glass pop-in max-w-md w-full rounded-2xl p-6 text-center border-2 border-amber-400/60 shadow-2xl">
+      <div id="end-icon" class="text-5xl mb-2 float-slow">👑</div>
+      <h2 id="end-title" class="text-2xl font-black text-white mb-1.5"></h2>
+      <p id="end-desc" class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed"></p>
+      <div id="end-stats" class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 mb-5 text-left text-xs space-y-2"></div>
+      <button onclick="returnToStart()" class="btn-primary w-full py-3 rounded-xl text-white font-black text-sm">
+        새로운 생태계 시작하기
+      </button>
+    </div>
+  </div>
+
+  <div id="restart-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bio-glass pop-in max-w-xs w-full rounded-2xl p-5 text-center border border-slate-700">
+      <h3 class="text-base font-black text-white mb-1.5">게임을 다시 시작할까요?</h3>
+      <p class="text-xs text-slate-400 mb-4">현재 전장과 우성 유전자 교배 기록이 초기화됩니다.</p>
+      <div class="flex gap-2">
+        <button onclick="closeRestartModal()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">계속 하기</button>
+        <button onclick="returnToStart()" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">처음으로</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 월드 상수, 난이도, 기후 이벤트, 전공 티어, 4대 제국 & 돌연변이 DB
+    ========================================================================= */
+    const WORLD_W = 2400;
+    const WORLD_H = 1600;
+    const BASE_EMPIRE_CAP = 42;
+
+    const DIFFICULTY_PRESETS = {
+      normal: { label: '자연 균형', aiSpawnMult: 0.96, aiDmgMult: 0.96, aiUpgradeRate: 0.55 },
+      hard:   { label: '약육강식',  aiSpawnMult: 1.12, aiDmgMult: 1.08, aiUpgradeRate: 0.85 },
+      apex:   { label: '대멸종',    aiSpawnMult: 1.28, aiDmgMult: 1.18, aiUpgradeRate: 1.15 }
+    };
+    let selectedDifficulty = 'normal';
+
+    // 실시간 기후/생태계 대사건
+    const WEATHER_EVENTS = [
+      {
+        id: 'bloom', name: '풍요의 봄', icon: '🌸', color: '#4ade80', duration: 24,
+        desc: '전 제국 둥지 번식 속도 +35%, 체력 자연 회복 가속',
+        spawnMult: 1.35, mutMult: 1.1, speedMult: 1.0, acidDps: 0
+      },
+      {
+        id: 'spore_storm', name: '돌연변이 포자 폭풍', icon: '☢️', color: '#fbbf24', duration: 26,
+        desc: '전장 전체 돌연변이 출현 확률 2.6배 폭증!',
+        spawnMult: 1.05, mutMult: 2.6, speedMult: 1.0, acidDps: 0
+      },
+      {
+        id: 'acid_rain', name: '산성 장마', icon: '🌧️', color: '#38bdf8', duration: 24,
+        desc: '독 저항 낮은 개체 지속 피해(자연선택 가속) · 지렁이 이속 +20%',
+        spawnMult: 1.0, mutMult: 1.4, speedMult: 0.94, acidDps: 2.8
+      },
+      {
+        id: 'heatwave', name: '극한 가뭄 열파', icon: '🔥', color: '#fb7185', duration: 22,
+        desc: '전 개체 이동속도 +18%, 공격력 +15% · 치열한 전면전 유발',
+        spawnMult: 0.88, mutMult: 1.3, speedMult: 1.18, acidDps: 0
+      }
+    ];
+
+    // 페로몬 지휘 스킬 설정
+    const PHEROMONE_SKILLS = {
+      frenzy:   { name: '광란 페로몬',   cost: 35, cd: 22, duration: 8.5, color: '#fb7185' },
+      carapace: { name: '경화 방어막',   cost: 35, cd: 22, duration: 8.5, color: '#38bdf8' },
+      mutagen:  { name: '변이 촉진 포자', cost: 55, cd: 34, duration: 12.0, color: '#fbbf24' }
+    };
+
+    // 둥지 3단계 진화 스펙
+    const NEST_LEVELS = [
+      null,
+      { level: 1, upgradeCost: 30, spawnMult: 1.00, hpBonus: 0,   turretRange: 0,   turretDmg: 0,  label: '기본 군체' },
+      { level: 2, upgradeCost: 55, spawnMult: 1.22, hpBonus: 140, turretRange: 145, turretDmg: 16, label: '강화 생체포탑' },
+      { level: 3, upgradeCost: 0,  spawnMult: 1.46, hpBonus: 320, turretRange: 195, turretDmg: 28, label: '최상위 여왕 요새' }
+    ];
+
+    // 전공(킬 수) 기반 우성 교배 4단계 티어 보너스
+    const BREED_TIERS = [
+      { tier: 0, minKills: 0,  name: '일반 교배',   badge: '⚪ 일반 종자',   color: '#94a3b8', startProb: 0.20, maxProb: 0.95, growthMult: 1.0, statBonus: 0.00, bonusSpawns: 0, permGeneBoost: 0.00 },
+      { tier: 1, minKills: 3,  name: '실전 검증',   badge: '🟢 실전 검증',   color: '#34d399', startProb: 0.35, maxProb: 0.95, growthMult: 1.4, statBonus: 0.12, bonusSpawns: 2, permGeneBoost: 0.00 },
+      { tier: 2, minKills: 6,  name: '역전의 종자', badge: '🟡 역전의 종자', color: '#fbbf24', startProb: 0.55, maxProb: 0.98, growthMult: 1.8, statBonus: 0.25, bonusSpawns: 4, permGeneBoost: 0.00 },
+      { tier: 3, minKills: 10, name: '전설의 시조', badge: '🟣 전설의 시조', color: '#e879f9', startProb: 0.75, maxProb: 1.00, growthMult: 2.2, statBonus: 0.40, bonusSpawns: 6, permGeneBoost: 0.05 }
+    ];
+
+    function getBreedTier(kills) {
+      for (let i = BREED_TIERS.length - 1; i >= 0; i--) {
+        if (kills >= BREED_TIERS[i].minKills) return BREED_TIERS[i];
+      }
+      return BREED_TIERS[0];
+    }
+
+    // 4종 지형 바이오존 특성
+    const TERRAIN_DEFS = {
+      fertile: { name: '비옥토', desc: '번식 속도 +25%', color: '#84cc16', groundTint: '#1f3616', spawnMult: 1.25, defMult: 1.00, mutBonus: 0.0 },
+      swamp:   { name: '습지',   desc: '비적응종 감속 · 독 압박', color: '#2dd4bf', groundTint: '#102e32', spawnMult: 0.95, defMult: 1.05, mutBonus: 1.2 },
+      rock:    { name: '암반',   desc: '방어 엄폐 +22%', color: '#f59e0b', groundTint: '#2c2215', spawnMult: 0.92, defMult: 1.22, mutBonus: 0.5 },
+      jungle:  { name: '밀림',   desc: '돌연변이 확률 대폭 상승', color: '#10b981', groundTint: '#0e2d1e', spawnMult: 1.05, defMult: 1.05, mutBonus: 3.4 }
+    };
+
+    // 5대 자연선택 유전자
+    const GENE_DEFS = [
+      { key: 'atk',       label: '공격력 유전자', icon: '⚔️', color: '#f43f5e' },
+      { key: 'armor',     label: '외골격 방어',   icon: '🛡️', color: '#38bdf8' },
+      { key: 'speed',     label: '기동성 유전자', icon: '⚡', color: '#fbbf24' },
+      { key: 'poisonRes', label: '독 저항력',     icon: '🧪', color: '#a855f7' },
+      { key: 'repro',     label: '번식력 유전자', icon: '🥚', color: '#34d399' }
+    ];
+
+    // 4대 곤충 제국 설정 (속도/생산 차별화 유지 + 전략적 밸런스)
+    const EMPIRE_CONFIGS = {
+      mantis: {
+        id: 'mantis', name: '사마귀 제국', icon: '🦗', color: '#22c55e', light: '#86efac', ichor: '#4ade80',
+        role: '초고속 정예 암살',
+        pros: '압도적 기동성 & 치명적 정예 화력 (초탄 +35%)',
+        cons: '가장 느린 생산속도, 거미줄 감속에 취약',
+        speedLabel: '최고속 ⚡⚡⚡⚡',
+        spawnLabel: '매우 느림 (~15초)',
+        strongVs: 'worm', weakVs: 'spider',
+        baseStats: { hp: 185, atk: 34, speed: 78, range: 35, cd: 1.08, spawnCd: 13.0, radius: 13.4, capBonus: -10, initUnits: 3 },
+        initGenes: { atk: 1.18, armor: 0.96, speed: 1.12, poisonRes: 0.92, repro: 0.86 }
+      },
+      spider: {
+        id: 'spider', name: '거미 제국', icon: '🕷️', color: '#a855f7', light: '#d8b4fe', ichor: '#c084fc',
+        role: '둔중 · 독성 거미줄 수성',
+        pros: '긴 사거리 + 지속 신경독 + 거미줄 감속 수성 최강',
+        cons: '가장 느린 이동속도, 느린 생산, 지하 침투 취약',
+        speedLabel: '가장 느림 ⚡',
+        spawnLabel: '느림 (~11초)',
+        strongVs: 'mantis', weakVs: 'worm',
+        baseStats: { hp: 148, atk: 22, speed: 38, range: 66, cd: 1.30, spawnCd: 10.5, radius: 12.2, capBonus: -4, initUnits: 4 },
+        initGenes: { atk: 1.02, armor: 1.04, speed: 0.88, poisonRes: 1.25, repro: 0.94 }
+      },
+      worm: {
+        id: 'worm', name: '지렁이 제국', icon: '🪱', color: '#f97316', light: '#fdba74', ichor: '#fb923c',
+        role: '럴커 지하 잠복 · 기습',
+        pros: '지하 완전 은신 (+15% 지하 기동) & 기습 2.5초 노출',
+        cons: '지상 이동 느림, 전면전 화력 약세',
+        speedLabel: '느림 ⚡⚡',
+        spawnLabel: '보통 (~7.6초)',
+        strongVs: 'spider', weakVs: 'mantis',
+        baseStats: { hp: 128, atk: 20, speed: 46, range: 43, cd: 1.22, spawnCd: 8.2, radius: 11.6, capBonus: 2, initUnits: 5 },
+        initGenes: { atk: 0.96, armor: 1.06, speed: 0.94, poisonRes: 1.08, repro: 1.08 }
+      },
+      ant: {
+        id: 'ant', name: '개미 제국', icon: '🐜', color: '#ef4444', light: '#fca5a5', ichor: '#f87171',
+        role: '초고속 번식 · 군체 물량',
+        pros: '압도적 생산속도(사마귀의 4배!) & 빠른 행군',
+        cons: '개체당 체력/공격력 낮음, 광역·독에 취약',
+        speedLabel: '빠름 ⚡⚡⚡',
+        spawnLabel: '초고속 (~3.8초)',
+        strongVs: null, weakVs: null,
+        baseStats: { hp: 66, atk: 10.5, speed: 60, range: 29, cd: 1.05, spawnCd: 5.0, radius: 9.4, capBonus: 14, initUnits: 8 },
+        initGenes: { atk: 0.92, armor: 0.92, speed: 1.04, poisonRes: 0.90, repro: 1.30 }
+      }
+    };
+    const EMPIRE_IDS = ['mantis', 'spider', 'worm', 'ant'];
+
+    // 해부학 기반 돌연변이 DB (18종)
+    const MUTATION_DB = [
+      { id: 'glide_wings', empire: 'mantis', category: 'major', name: '거대 활공 날개', icon: '🪽', desc: '이속 +38%, 습지 감속 무시, 적에게 빠르게 도약 돌격' },
+      { id: 'double_scythe', empire: 'mantis', category: 'major', name: '이중 톱날 앞다리', icon: '⚔️', desc: '공격 속도 +35% 및 35% 확률로 즉각 2연타 급습' },
+      { id: 'leaf_mimic', empire: 'mantis', category: 'major', name: '나뭇잎 의태 외피', icon: '🍃', desc: '피격 회피율 28% 및 첫 기습 피해 +55%' },
+
+      { id: 'eight_eye_sense', empire: 'spider', category: 'major', name: '8안 진동 감지', icon: '👁️', desc: '반경 160px 내 잠복 지렁이 은신 자동 간파 (디텍터)' },
+      { id: 'lethal_venom', empire: 'spider', category: 'major', name: '치사 신경독샘 비대', icon: '☠️', desc: '독 지속 피해 2배 & 중독 지속 시간 +2초 연장' },
+      { id: 'high_tensile_web', empire: 'spider', category: 'major', name: '초고강도 그물 분비선', icon: '🕸️', desc: '피격 적 이동속도 55% 둔화 & 사거리 +18px 증가' },
+
+      { id: 'twin_head', empire: 'worm', category: 'major', name: '쌍두 변이', icon: '🪱', desc: '두 개의 머리로 공격 시 인근 적 2체 동시 타격' },
+      { id: 'deep_tunnel', empire: 'worm', category: 'major', name: '심층 땅굴 굴착', icon: '🕳️', desc: '잠복 이동속도 +32% & 지하 가시 기습 사거리 +22px' },
+      { id: 'autotomy_regen', empire: 'worm', category: 'major', name: '자가 절단 재생', icon: '💚', desc: '초당 최대 체력 6% 고속 재생 (잠복 시 2배)' },
+
+      { id: 'polygyny', empire: 'ant', category: 'major', name: '복수 여왕 군체', icon: '👑', desc: '아군 둥지 번식 속도 +32% & 최대 병력 상한 +8' },
+      { id: 'super_soldier', empire: 'ant', category: 'major', name: '초대형 병정개미', icon: '🛡️', desc: '체력 +80%, 체구 대형화 및 전방 범위 강타' },
+      { id: 'acid_spray', empire: 'ant', category: 'major', name: '개미산 원거리 분사샘', icon: '🧪', desc: '사거리 88px 산성 투사체 발사 (방어력 일부 무시)' },
+
+      { id: 'chitin_harden', empire: 'all', category: 'minor', name: '외골격 경화', icon: '🪨', desc: '최대 체력 +25% 및 받는 피해 15% 경감' },
+      { id: 'gigantism', empire: 'all', category: 'minor', name: '개체 거대증', icon: '🦣', desc: '체력 +45%, 공격력 +25% (단, 이속 -10%)' },
+      { id: 'rapid_metabolism', empire: 'all', category: 'minor', name: '고속 대사 신경', icon: '⚡', desc: '이동속도 +22% 및 공격 쿨다운 15% 단축' },
+
+      { id: 'albinism', empire: 'all', category: 'harmful', name: '백색증 (유해)', icon: '🤍', desc: '위장 실패로 받는 피해 +30% 증가! 즉시 도태 권장' },
+      { id: 'meta_defect', empire: 'all', category: 'harmful', name: '대사 기형 (유해)', icon: '🥀', desc: '체력 -25%, 이동속도 -20%! 교배 시 제국 약화' },
+      { id: 'fragile_shell', empire: 'all', category: 'harmful', name: '취약 외피 (유해)', icon: '🥚', desc: '방어력 급락(+25% 피격) 및 독 저항 약화' }
+    ];
+
+    function findMutationDef(id) {
+      return MUTATION_DB.find(m => m.id === id) || MUTATION_DB[0];
+    }
+
+    // 20개 전략 둥지 배치
+    const NEST_LAYOUT = [
+      { id: 0,  name: '사마귀 왕둥지', x: 240,  y: 230,  owner: 'mantis', terrain: 'jungle',  isHome: true },
+      { id: 1,  name: '거미 여왕굴',   x: 2160, y: 230,  owner: 'spider', terrain: 'swamp',   isHome: true },
+      { id: 2,  name: '지렁이 심층굴', x: 240,  y: 1370, owner: 'worm',   terrain: 'fertile', isHome: true },
+      { id: 3,  name: '개미 여왕총굴', x: 2160, y: 1370, owner: 'ant',    terrain: 'fertile', isHome: true },
+
+      { id: 4,  name: '북서 이끼숲',   x: 680,  y: 250,  owner: 'neutral', terrain: 'fertile' },
+      { id: 5,  name: '서부 고목지',   x: 280,  y: 660,  owner: 'neutral', terrain: 'jungle'  },
+      { id: 6,  name: '북동 독안개늪', x: 1720, y: 250,  owner: 'neutral', terrain: 'swamp'   },
+      { id: 7,  name: '동부 절벽굴',   x: 2120, y: 660,  owner: 'neutral', terrain: 'rock'    },
+      { id: 8,  name: '서남 부엽토',   x: 280,  y: 940,  owner: 'neutral', terrain: 'fertile' },
+      { id: 9,  name: '남서 침식계곡', x: 680,  y: 1350, owner: 'neutral', terrain: 'rock'    },
+      { id: 10, name: '동남 비옥평원', x: 2120, y: 940,  owner: 'neutral', terrain: 'fertile' },
+      { id: 11, name: '남동 덤불지대', x: 1720, y: 1350, owner: 'neutral', terrain: 'jungle'  },
+
+      { id: 12, name: '북부 암석능선', x: 1200, y: 310,  owner: 'neutral', terrain: 'rock'    },
+      { id: 13, name: '남부 습지대',   x: 1200, y: 1290, owner: 'neutral', terrain: 'swamp'   },
+      { id: 14, name: '서부 변이밀림', x: 760,  y: 660,  owner: 'neutral', terrain: 'jungle'  },
+      { id: 15, name: '동부 변이밀림', x: 1640, y: 660,  owner: 'neutral', terrain: 'jungle'  },
+      { id: 16, name: '서남 비옥구릉', x: 760,  y: 940,  owner: 'neutral', terrain: 'fertile' },
+      { id: 17, name: '동남 습윤분지', x: 1640, y: 940,  owner: 'neutral', terrain: 'swamp'   },
+
+      { id: 18, name: '중앙 황금비옥지',     x: 1110, y: 800, owner: 'neutral', terrain: 'fertile' },
+      { id: 19, name: '중앙 원시돌연변이림', x: 1290, y: 800, owner: 'neutral', terrain: 'jungle' }
+    ];
+
+    /* =========================================================================
+       2. 프로시저럴 고해상도 자연 지형 오프스크린 캔버스 생성
+    ========================================================================= */
+    const terrainCanvas = document.createElement('canvas');
+    terrainCanvas.width = WORLD_W;
+    terrainCanvas.height = WORLD_H;
+    const tCtx = terrainCanvas.getContext('2d');
+
+    function buildProceduralTerrain() {
+      // 1) 깊은 숲 바닥 베이스 그라디언트
+      const baseGrad = tCtx.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.5, 160, WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.68);
+      baseGrad.addColorStop(0, '#121b17');
+      baseGrad.addColorStop(0.55, '#0b1116');
+      baseGrad.addColorStop(1, '#060a10');
+      tCtx.fillStyle = baseGrad;
+      tCtx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // 2) 유기적 토양 패치(부엽토 / 이끼 / 습토) 레이어링
+      for (let i = 0; i < 160; i++) {
+        const x = Math.random() * WORLD_W;
+        const y = Math.random() * WORLD_H;
+        const rx = 55 + Math.random() * 145;
+        const ry = 35 + Math.random() * 105;
+        const rot = Math.random() * Math.PI;
+        tCtx.save();
+        tCtx.translate(x, y);
+        tCtx.rotate(rot);
+        tCtx.beginPath();
+        tCtx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        const palette = ['rgba(26, 40, 28, 0.24)', 'rgba(20, 26, 20, 0.30)', 'rgba(15, 29, 34, 0.22)', 'rgba(34, 26, 18, 0.20)'];
+        tCtx.fillStyle = palette[i % palette.length];
+        tCtx.fill();
+        tCtx.restore();
+      }
+
+      // 3) 둥지 간 자연 개미길 / 흙길 네트워크 연결
+      tCtx.save();
+      tCtx.lineCap = 'round';
+      for (let i = 0; i < NEST_LAYOUT.length; i++) {
+        for (let j = i + 1; j < NEST_LAYOUT.length; j++) {
+          const a = NEST_LAYOUT[i];
+          const b = NEST_LAYOUT[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 560) {
+            const mx = (a.x + b.x) * 0.5 + (Math.random() - 0.5) * 65;
+            const my = (a.y + b.y) * 0.5 + (Math.random() - 0.5) * 65;
+            tCtx.beginPath();
+            tCtx.moveTo(a.x, a.y);
+            tCtx.quadraticCurveTo(mx, my, b.x, b.y);
+            tCtx.strokeStyle = 'rgba(42, 34, 24, 0.35)';
+            tCtx.lineWidth = 22;
+            tCtx.stroke();
+            tCtx.strokeStyle = 'rgba(72, 58, 40, 0.20)';
+            tCtx.lineWidth = 8;
+            tCtx.stroke();
+          }
+        }
+      }
+      tCtx.restore();
+
+      // 4) 20개 지형 바이오존 정밀 렌더링 (비옥토/습지/암반/밀림)
+      NEST_LAYOUT.forEach(n => {
+        const td = TERRAIN_DEFS[n.terrain];
+        tCtx.save();
+        tCtx.translate(n.x, n.y);
+
+        // 부드러운 방사형 바이오존 그라디언트
+        const rad = tCtx.createRadialGradient(0, 0, 20, 0, 0, 165);
+        rad.addColorStop(0, `${td.color}30`);
+        rad.addColorStop(0.65, `${td.color}16`);
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        tCtx.beginPath();
+        tCtx.arc(0, 0, 165, 0, Math.PI * 2);
+        tCtx.fillStyle = rad;
+        tCtx.fill();
+
+        // 지형별 세부 자연 오브젝트
+        if (n.terrain === 'swamp') {
+          for (let k = 0; k < 5; k++) {
+            const a = (Math.PI * 2 / 5) * k + Math.random() * 0.5;
+            const dist = 55 + Math.random() * 58;
+            tCtx.beginPath();
+            tCtx.ellipse(Math.cos(a) * dist, Math.sin(a) * dist, 24 + Math.random() * 18, 14 + Math.random() * 10, a, 0, Math.PI * 2);
+            tCtx.fillStyle = 'rgba(20, 184, 166, 0.17)';
+            tCtx.fill();
+            tCtx.strokeStyle = 'rgba(94, 234, 212, 0.25)';
+            tCtx.lineWidth = 1.2;
+            tCtx.stroke();
+          }
+        } else if (n.terrain === 'rock') {
+          for (let k = 0; k < 9; k++) {
+            const a = (Math.PI * 2 / 9) * k + Math.random() * 0.4;
+            const dist = 58 + Math.random() * 68;
+            const rx = Math.cos(a) * dist;
+            const ry = Math.sin(a) * dist;
+            tCtx.beginPath();
+            tCtx.moveTo(rx - 14, ry - 6);
+            tCtx.lineTo(rx + 4, ry - 13);
+            tCtx.lineTo(rx + 15, ry + 3);
+            tCtx.lineTo(rx - 3, ry + 12);
+            tCtx.closePath();
+            tCtx.fillStyle = 'rgba(71, 61, 48, 0.52)';
+            tCtx.fill();
+            tCtx.strokeStyle = 'rgba(245, 158, 11, 0.22)';
+            tCtx.lineWidth = 1;
+            tCtx.stroke();
+          }
+        } else if (n.terrain === 'jungle') {
+          // 얽힌 뿌리와 고사리 잎 실루엣
+          for (let k = 0; k < 10; k++) {
+            const a = (Math.PI * 2 / 10) * k + Math.random() * 0.3;
+            const dist = 62 + Math.random() * 66;
+            tCtx.save();
+            tCtx.translate(Math.cos(a) * dist, Math.sin(a) * dist);
+            tCtx.rotate(a + 0.5);
+            tCtx.beginPath();
+            tCtx.ellipse(0, 0, 20, 7, 0, 0, Math.PI * 2);
+            tCtx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+            tCtx.fill();
+            tCtx.restore();
+          }
+        } else if (n.terrain === 'fertile') {
+          // 이끼와 풀잎 군락
+          for (let k = 0; k < 14; k++) {
+            const a = Math.random() * Math.PI * 2;
+            const dist = 48 + Math.random() * 88;
+            tCtx.beginPath();
+            tCtx.arc(Math.cos(a) * dist, Math.sin(a) * dist, 5 + Math.random() * 9, 0, Math.PI * 2);
+            tCtx.fillStyle = 'rgba(132, 204, 22, 0.17)';
+            tCtx.fill();
+          }
+        }
+
+        // 미세 지형 경계 링
+        tCtx.beginPath();
+        tCtx.arc(0, 0, 138, 0, Math.PI * 2);
+        tCtx.strokeStyle = `${td.color}28`;
+        tCtx.lineWidth = 1.4;
+        tCtx.setLineDash([8, 8]);
+        tCtx.stroke();
+        tCtx.setLineDash([]);
+        tCtx.restore();
+      });
+
+      // 5) 전장 전체 미세 자갈/낙엽/토양 텍스처 노이즈
+      for (let i = 0; i < 650; i++) {
+        const x = Math.random() * WORLD_W;
+        const y = Math.random() * WORLD_H;
+        const r = 1.2 + Math.random() * 2.8;
+        tCtx.beginPath();
+        tCtx.arc(x, y, r, 0, Math.PI * 2);
+        tCtx.fillStyle = i % 3 === 0 ? 'rgba(148, 163, 184, 0.08)' : (i % 3 === 1 ? 'rgba(74, 222, 128, 0.07)' : 'rgba(180, 83, 9, 0.09)');
+        tCtx.fill();
+      }
+
+      // 6) 은은한 전술 좌표 그리드 & 월드 외곽 프레임
+      tCtx.strokeStyle = 'rgba(148, 163, 184, 0.045)';
+      tCtx.lineWidth = 1;
+      for (let gx = 0; gx <= WORLD_W; gx += 160) {
+        tCtx.beginPath(); tCtx.moveTo(gx, 0); tCtx.lineTo(gx, WORLD_H); tCtx.stroke();
+      }
+      for (let gy = 0; gy <= WORLD_H; gy += 160) {
+        tCtx.beginPath(); tCtx.moveTo(0, gy); tCtx.lineTo(WORLD_W, gy); tCtx.stroke();
+      }
+      tCtx.strokeStyle = 'rgba(16, 185, 129, 0.42)';
+      tCtx.lineWidth = 4;
+      tCtx.strokeRect(2, 2, WORLD_W - 4, WORLD_H - 4);
+    }
+
+    /* =========================================================================
+       3. 프로시저럴 사운드 엔진 (Tone.js)
+    ========================================================================= */
+    let soundEnabled = true;
+    let audioReady = false;
+    let synth = null;
+    let bassSynth = null;
+    let polySynth = null;
+    let lastHitSfxAt = 0;
+
+    function initAudio() {
+      if (audioReady) return;
+      try {
+        if (typeof Tone !== 'undefined') {
+          Tone.start();
+          synth = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.008, decay: 0.1, sustain: 0.04, release: 0.12 }
+          }).toDestination();
+          synth.volume.value = -15;
+
+          bassSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.05, octaves: 4,
+            envelope: { attack: 0.005, decay: 0.25, sustain: 0.01, release: 0.2 }
+          }).toDestination();
+          bassSynth.volume.value = -12;
+
+          polySynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.02, decay: 0.22, sustain: 0.08, release: 0.4 }
+          }).toDestination();
+          polySynth.volume.value = -13;
+          audioReady = true;
+        }
+      } catch (e) {
+        audioReady = false;
+      }
+    }
+
+    function playSfx(type) {
+      if (!soundEnabled) return;
+      if (!audioReady) initAudio();
+      if (!audioReady || !synth || !polySynth) return;
+      try {
+        const now = Tone.now();
+        if (type === 'rally') {
+          synth.triggerAttackRelease('E5', '32n', now);
+        } else if (type === 'hit') {
+          if (performance.now() - lastHitSfxAt < 110) return;
+          lastHitSfxAt = performance.now();
+          synth.triggerAttackRelease('G3', '64n', now);
+        } else if (type === 'capture') {
+          bassSynth.triggerAttackRelease('C2', '8n', now);
+          polySynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now + 0.03);
+        } else if (type === 'upgrade') {
+          polySynth.triggerAttackRelease(['D5', 'F#5', 'A5', 'D6'], '8n', now);
+        } else if (type === 'skill') {
+          bassSynth.triggerAttackRelease('E2', '8n', now);
+          polySynth.triggerAttackRelease(['E5', 'B5', 'E6'], '8n', now + 0.02);
+        } else if (type === 'weather') {
+          polySynth.triggerAttackRelease(['G4', 'B4', 'D5', 'F#5'], '4n', now);
+        } else if (type === 'mutant_spawn') {
+          polySynth.triggerAttackRelease(['A4', 'C#5', 'E5', 'A5'], '8n', now);
+        } else if (type === 'breed_success') {
+          bassSynth.triggerAttackRelease('C2', '8n', now);
+          polySynth.triggerAttackRelease(['C5', 'G5', 'B5', 'D6'], '4n', now + 0.02);
+        } else if (type === 'harmful') {
+          synth.triggerAttackRelease('D3', '16n', now);
+        } else if (type === 'click') {
+          synth.triggerAttackRelease('A5', '64n', now);
+        } else if (type === 'victory') {
+          polySynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playSfx('click');
+    }
+
+    /* =========================================================================
+       4. 전역 게임 상태 & 카메라 (화면 흔들림 포함)
+    ========================================================================= */
+    const canvas = document.getElementById('battlefield');
+    const ctx = canvas.getContext('2d');
+    let viewW = 1000;
+    let viewH = 650;
+
+    const cam = {
+      x: WORLD_W * 0.5,
+      y: WORLD_H * 0.5,
+      zoom: 0.76,
+      targetX: WORLD_W * 0.5,
+      targetY: WORLD_H * 0.5,
+      targetZoom: 0.76,
+      minZoom: 0.36,
+      maxZoom: 1.65,
+      shakeMag: 0,
+      shakeTime: 0,
+      dragging: false,
+      dragMoved: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      camStartX: 0,
+      camStartY: 0
+    };
+
+    const keysDown = {};
+
+    const game = {
+      started: false,
+      over: false,
+      paused: false,
+      speed: 1,
+      elapsed: 0,
+      difficulty: 'normal',
+      playerEmpire: 'mantis',
+      nextUnitId: 1,
+      nests: [],
+      units: [],
+      projectiles: [],
+      effects: [],
+      particles: [],
+      decals: [],
+      slashes: [],
+      ambientSpores: [],
+      floatTexts: [],
+      edgeIndicators: [], // 화면 외곽 클릭 가능한 방향 지시기
+      empires: {},
+      weather: {
+        active: null,
+        timer: 0,
+        nextAt: 42
+      },
+      mvpMutant: { name: '없음', kills: 0, icon: '🧬' },
+      globalRally: null,
+      selectedNestId: null,
+      selectedMutantId: null,
+      playerFocusTargetId: null,
+      autoAdvance: false,
+      rallyCommandMode: 'global',
+      aiTimer: 0,
+      uiTimer: 0
+    };
+
+    function addScreenShake(mag, dur = 0.28) {
+      cam.shakeMag = Math.max(cam.shakeMag, mag);
+      cam.shakeTime = Math.max(cam.shakeTime, dur);
+    }
+
+    /* =========================================================================
+       5. 시작 화면 & 게임 초기화
+    ========================================================================= */
+    function selectDifficulty(diff) {
+      selectedDifficulty = diff;
+      ['normal', 'hard', 'apex'].forEach(k => {
+        const el = document.getElementById(`diff-${k}`);
+        if (!el) return;
+        if (k === diff) {
+          el.className = k === 'apex'
+            ? 'px-3.5 py-1.5 rounded-xl text-xs font-black border transition bg-rose-600/35 border-rose-400 text-rose-100 shadow-lg'
+            : k === 'hard'
+              ? 'px-3.5 py-1.5 rounded-xl text-xs font-black border transition bg-amber-600/30 border-amber-400 text-amber-100 shadow-lg'
+              : 'px-3.5 py-1.5 rounded-xl text-xs font-black border transition bg-emerald-600/30 border-emerald-400 text-emerald-100 shadow-lg';
+        } else {
+          el.className = 'px-3.5 py-1.5 rounded-xl text-xs font-black border transition bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white';
+        }
+      });
+      playSfx('click');
+    }
+
+    function renderStartCards() {
+      const grid = document.getElementById('empire-cards-grid');
+      grid.innerHTML = EMPIRE_IDS.map(id => {
+        const c = EMPIRE_CONFIGS[id];
+        const strong = c.strongVs ? EMPIRE_CONFIGS[c.strongVs].name : '후반 물량 우세';
+        const weak = c.weakVs ? EMPIRE_CONFIGS[c.weakVs].name : '독/광역 공격';
+        const majors = MUTATION_DB.filter(m => m.empire === id && m.category === 'major');
+        return `
+          <div onclick="startGame('${id}')"
+            class="empire-select-card cursor-pointer bio-glass rounded-2xl p-4 border border-slate-700 hover:border-emerald-400 flex flex-col justify-between text-left"
+            style="box-shadow: 0 10px 28px ${c.color}1c;">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-3xl">${c.icon}</span>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full border"
+                  style="color:${c.light}; border-color:${c.color}66; background:${c.color}22;">${c.role}</span>
+              </div>
+              <h3 class="text-base font-black text-white mb-1">${c.name}</h3>
+              <p class="text-[11px] text-emerald-300 leading-snug mb-1">✓ ${c.pros}</p>
+              <p class="text-[11px] text-rose-300 leading-snug mb-2">✕ ${c.cons}</p>
+              <div class="grid grid-cols-2 gap-1.5 mb-2.5 text-[10px]">
+                <div class="bg-slate-950/85 border border-slate-800 rounded-lg px-2 py-1">
+                  <div class="text-slate-400">이동속도</div>
+                  <div class="font-bold text-amber-300">${c.speedLabel}</div>
+                </div>
+                <div class="bg-slate-950/85 border border-slate-800 rounded-lg px-2 py-1">
+                  <div class="text-slate-400">생산속도</div>
+                  <div class="font-bold text-cyan-300">${c.spawnLabel}</div>
+                </div>
+              </div>
+              <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2 mb-2.5 text-[10px] space-y-1">
+                <div class="text-slate-400 font-bold mb-0.5">🧬 고유 대돌연변이 3종:</div>
+                ${majors.map(m => `<div class="text-slate-200 truncate">${m.icon} <strong>${m.name}</strong></div>`).join('')}
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-400 mb-3">
+                <span>강점: <strong class="text-emerald-300">${strong}</strong></span>
+                <span>약점: <strong class="text-rose-300">${weak}</strong></span>
+              </div>
+            </div>
+            <button class="w-full py-2.5 rounded-xl font-black text-xs text-white transition shadow-lg"
+              style="background: linear-gradient(135deg, ${c.color}, ${c.color}bb);">
+              ${c.name}으로 출정 →
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    function initAmbientSpores() {
+      game.ambientSpores = [];
+      for (let i = 0; i < 95; i++) {
+        game.ambientSpores.push({
+          x: Math.random() * WORLD_W,
+          y: Math.random() * WORLD_H,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -4 - Math.random() * 10,
+          r: 1.4 + Math.random() * 2.2,
+          phase: Math.random() * Math.PI * 2,
+          color: i % 3 === 0 ? '#4ade80' : (i % 3 === 1 ? '#fde047' : '#38bdf8')
+        });
+      }
+    }
+
+    function startGame(playerEmpId) {
+      initAudio();
+      playSfx('capture');
+      buildProceduralTerrain();
+      initAmbientSpores();
+
+      game.started = true;
+      game.over = false;
+      game.paused = false;
+      game.speed = 1;
+      game.elapsed = 0;
+      game.difficulty = selectedDifficulty;
+      game.playerEmpire = playerEmpId;
+      game.nextUnitId = 1;
+      game.units = [];
+      game.projectiles = [];
+      game.effects = [];
+      game.particles = [];
+      game.decals = [];
+      game.slashes = [];
+      game.floatTexts = [];
+      game.edgeIndicators = [];
+      game.selectedNestId = null;
+      game.selectedMutantId = null;
+      game.playerFocusTargetId = null;
+      game.autoAdvance = false;
+      game.rallyCommandMode = 'global';
+      game.aiTimer = 0;
+      game.uiTimer = 0;
+      game.weather = { active: null, timer: 0, nextAt: 40 };
+      game.mvpMutant = { name: '없음', kills: 0, icon: '🧬' };
+
+      // 4대 제국 초기화
+      game.empires = {};
+      EMPIRE_IDS.forEach(id => {
+        const cfg = EMPIRE_CONFIGS[id];
+        game.empires[id] = {
+          id, name: cfg.name, icon: cfg.icon, color: cfg.color,
+          genes: { ...cfg.initGenes },
+          baseGenes: { ...cfg.initGenes },
+          biomass: 25,
+          skills: {
+            frenzy:   { cd: 0, active: 0 },
+            carapace: { cd: 0, active: 0 },
+            mutagen:  { cd: 0, active: 0 }
+          },
+          kills: 0,
+          losses: 0,
+          stress: 0,
+          dominantTraits: {},
+          aiTargetNestId: null,
+          aiHuntMutantId: null
+        };
+      });
+
+      // 20개 둥지 생성 (Lv.1 시작, 생체 포탑 쿨다운 포함)
+      game.nests = NEST_LAYOUT.map(n => {
+        const initCd = n.owner !== 'neutral' ? EMPIRE_CONFIGS[n.owner].baseStats.spawnCd : 6.0;
+        return {
+          id: n.id, name: n.name, x: n.x, y: n.y,
+          owner: n.owner, terrain: n.terrain, isHome: !!n.isHome,
+          level: 1,
+          hp: n.isHome ? 520 : 210,
+          maxHp: n.isHome ? 520 : 210,
+          spawnTimer: n.isHome ? initCd * 0.45 : initCd,
+          spawnTotal: initCd,
+          turretCd: 0,
+          underAttackTimer: 0,
+          rally: null,
+          pulse: 0
+        };
+      });
+
+      game.nests.forEach(nest => {
+        if (nest.owner !== 'neutral') {
+          const count = EMPIRE_CONFIGS[nest.owner].baseStats.initUnits || 5;
+          for (let i = 0; i < count; i++) spawnUnitFromNest(nest, true);
+        }
+      });
+
+      const home = game.nests.find(n => n.owner === playerEmpId);
+      if (home) {
+        const dirX = home.x < WORLD_W * 0.5 ? 1 : -1;
+        const dirY = home.y < WORLD_H * 0.5 ? 1 : -1;
+        game.globalRally = { x: home.x + dirX * 225, y: home.y + dirY * 145 };
+        cam.x = cam.targetX = home.x + dirX * 165;
+        cam.y = cam.targetY = home.y + dirY * 105;
+        cam.zoom = cam.targetZoom = 0.85;
+        clampCamera();
+      }
+
+      const pCfg = EMPIRE_CONFIGS[playerEmpId];
+      document.getElementById('hud-empire-sub').textContent = `${pCfg.icon} ${pCfg.name} · ${DIFFICULTY_PRESETS[game.difficulty].label}`;
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('endgame-modal').classList.add('hidden');
+      document.getElementById('restart-modal').classList.add('hidden');
+      document.getElementById('pause-overlay-badge').classList.add('hidden');
+      document.getElementById('mutant-control-card').classList.add('hidden');
+      document.getElementById('nest-control-card').classList.add('hidden');
+      document.getElementById('weather-banner').classList.add('hidden');
+      document.getElementById('toast-container').innerHTML = '';
+      document.getElementById('bio-log').innerHTML = '';
+
+      setGameSpeed(1);
+      updateRallyModeLabel();
+      addBioLog(`🌿 <strong>[${pCfg.name}]</strong> 원시림 전장에 출정! 중립 둥지를 점령하고 <strong>생체 에너지</strong>로 둥지 진화와 페로몬 스킬을 활용하세요.`, 'info');
+      syncSidebarUI();
+    }
+
+    function returnToStart() {
+      game.started = false;
+      game.over = false;
+      game.paused = false;
+      document.getElementById('restart-modal').classList.add('hidden');
+      document.getElementById('endgame-modal').classList.add('hidden');
+      document.getElementById('start-overlay').classList.remove('hidden');
+    }
+
+    function openRestartModal() {
+      if (!game.started) return;
+      document.getElementById('restart-modal').classList.remove('hidden');
+    }
+
+    function closeRestartModal() {
+      document.getElementById('restart-modal').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       6. 페로몬 지휘 스킬 & 둥지 3단계 진화 시스템
+    ========================================================================= */
+    function castPheromoneSkill(skillKey) {
+      if (!game.started || game.over) return;
+      const emp = game.empires[game.playerEmpire];
+      const spec = PHEROMONE_SKILLS[skillKey];
+      const st = emp.skills[skillKey];
+      if (!spec || !st) return;
+
+      if (st.cd > 0) {
+        showStatusToast(`⏳ <strong>${spec.name}</strong> 재사용 대기 중 (${Math.ceil(st.cd)}초 남음)`, 'info');
+        return;
+      }
+      if (emp.biomass < spec.cost) {
+        showStatusToast(`🧪 생체 에너지가 부족합니다! (필요: ${spec.cost} / 보유: ${Math.floor(emp.biomass)})`, 'danger');
+        playSfx('harmful');
+        return;
+      }
+
+      emp.biomass -= spec.cost;
+      st.cd = spec.cd;
+      st.active = spec.duration;
+      playSfx('skill');
+      addScreenShake(6, 0.25);
+
+      const myNests = game.nests.filter(n => n.owner === game.playerEmpire);
+      myNests.forEach(n => {
+        spawnRingEffect(n.x, n.y, spec.color, 110, 0.85);
+        spawnParticles(n.x, n.y, spec.color, 12, 95);
+      });
+
+      if (skillKey === 'frenzy') {
+        showStatusToast(`🔥 <strong>광란 페로몬 분사!</strong> ${spec.duration}초간 아군 공격속도 +40%, 이동속도 +25%!`, 'danger');
+        addBioLog(`🔥 <strong>[페로몬 지휘]</strong> 광란 페로몬 발동! 아군 군체가 광폭화합니다.`, 'major');
+      } else if (skillKey === 'carapace') {
+        game.units.forEach(u => {
+          if (u.empire === game.playerEmpire && u.hp > 0) {
+            u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.18);
+          }
+        });
+        showStatusToast(`🛡️ <strong>경화 방어막 전개!</strong> ${spec.duration}초간 받는 피해 -35% & 아군 체력 즉시 18% 회복!`, 'info');
+        addBioLog(`🛡️ <strong>[페로몬 지휘]</strong> 키틴 경화 방어막 발동! 아군 생존력이 크게 상승합니다.`, 'info');
+      } else if (skillKey === 'mutagen') {
+        // 아군 최고 레벨 둥지에서 즉시 유익/대돌연변이 1체 강제 출현!
+        const bestNest = myNests.sort((a, b) => b.level - a.level)[0];
+        if (bestNest) {
+          const spawned = spawnUnitFromNest(bestNest, true, null, true);
+          if (spawned) {
+            cam.targetX = spawned.x;
+            cam.targetY = spawned.y;
+            clampCamera();
+          }
+        }
+        showStatusToast(`🧬 <strong>변이 촉진 포자 살포!</strong> 신규 우성 돌연변이 출현 & 12초간 변이 확률 2배!`, 'success');
+        addBioLog(`🧬 <strong>[페로몬 지휘]</strong> 변이 촉진 포자 발동! 전장에 신규 돌연변이가 탄생했습니다.`, 'major');
+      }
+      syncSidebarUI();
+    }
+
+    function upgradeNest(nest, isPlayer = false) {
+      if (!nest || nest.owner === 'neutral' || nest.level >= 3) return false;
+      const emp = game.empires[nest.owner];
+      const cost = NEST_LEVELS[nest.level].upgradeCost;
+      if (emp.biomass < cost) {
+        if (isPlayer) {
+          showStatusToast(`🧪 생체 에너지가 부족합니다! (필요: ${cost})`, 'danger');
+          playSfx('harmful');
+        }
+        return false;
+      }
+
+      emp.biomass -= cost;
+      nest.level += 1;
+      const nextSpec = NEST_LEVELS[nest.level];
+      const baseMax = nest.isHome ? 520 : 250;
+      const oldMax = nest.maxHp;
+      nest.maxHp = baseMax + nextSpec.hpBonus;
+      nest.hp = Math.min(nest.maxHp, nest.hp + (nest.maxHp - oldMax) + 60);
+      nest.pulse = 1.4;
+
+      spawnRingEffect(nest.x, nest.y, '#38bdf8', 115, 0.9);
+      spawnParticles(nest.x, nest.y, '#38bdf8', 18, 120);
+      spawnFloatText(nest.x, nest.y - 38, `⬆️ Lv.${nest.level} ${nextSpec.label}!`, '#7dd3fc');
+
+      if (isPlayer) {
+        playSfx('upgrade');
+        addScreenShake(5, 0.22);
+        addBioLog(`⬆️ <strong>[${nest.name}] Lv.${nest.level} 진화 완료!</strong> (번식 ${Math.round(nextSpec.spawnMult * 100)}% · 생체 포탑 사거리 ${nextSpec.turretRange}px)`, 'major');
+        syncNestControlCard();
+      }
+      return true;
+    }
+
+    function upgradeSelectedNest() {
+      if (game.selectedNestId === null) return;
+      const n = game.nests[game.selectedNestId];
+      if (n && n.owner === game.playerEmpire) upgradeNest(n, true);
+    }
+
+    function clearSelectedNestRally() {
+      if (game.selectedNestId === null) return;
+      const n = game.nests[game.selectedNestId];
+      if (n && n.owner === game.playerEmpire) {
+        n.rally = null;
+        playSfx('rally');
+        deselectNest();
+      }
+    }
+
+    function deselectNest() {
+      game.selectedNestId = null;
+      document.getElementById('nest-control-card').classList.add('hidden');
+      updateRallyModeLabel();
+    }
+
+    function syncNestControlCard() {
+      const card = document.getElementById('nest-control-card');
+      if (game.selectedMutantId || game.selectedNestId === null) {
+        card.classList.add('hidden');
+        return;
+      }
+      const n = game.nests[game.selectedNestId];
+      if (!n || n.owner !== game.playerEmpire) {
+        deselectNest();
+        return;
+```

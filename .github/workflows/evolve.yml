@@ -1,0 +1,43 @@
+name: Auto Evolve Insect Empire
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  evolve:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Gemini SDK
+        run: pip install google-genai
+
+      - name: Run AI Evolution
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python evolve.py
+
+      - name: Commit and Push
+        run: |
+          git config user.name "AI Evolution Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add index.html ROADMAP.md CHANGELOG.md
+          MSG=$(tail -n 1 CHANGELOG.md 2>/dev/null || echo "Auto Evolve")
+          git commit -m "Auto Evolve: $MSG" || exit 0
+          git push
